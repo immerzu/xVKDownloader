@@ -1,4 +1,4 @@
-# xVKDownloader — FACT SHEET (Stand: v1.0.18, 2026-10-30)
+# xVKDownloader — FACT SHEET (Stand: v1.0.19, 2026-11-08)
 
 Dauerhaftes Projektwissen zum xVKDownloader-Userscript (VK Audio → echtes MP3, Tampermonkey).
 Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Regeln (bindend):
@@ -51,6 +51,10 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
   Belegt im Testprofil: ohne Hover Button 790–818 px, Dauer 830–857 px; mit Hover Button 641–669 px,
   Actions 669–861 px. Gäste-Fall: Grid hat feste Spalten (`52px 101px 199px 43px`) — ohne
   `justify-self:end` landet der Button in der breiten Titel-Spalte (verworfen).
+- **v1.0.19** (2026-11-08) – **Dateinamen-Fix (Erkenntnis 6):** Blob-Downloads laufen nicht mehr
+  über `GM_download`, sondern immer über `anchorFallback` (`a.download`) → Datei heißt wieder
+  `Interpret - Titel.mp3` statt `<uuid>.mp3`. `@grant GM_download` + `NS.gm.download` entfernt
+  (Blob-URL ist same-origin). Build 60.149 B, 24/24 Tests grün, `Ausgabe/xvkdownloader-1.0.19.user.js`.
 - **v1.0.18** (2026-10-21) – **Korrektur von 1.0.17**: Beim Nutzer lag der Button beim Hover **auf dem
   „Snippet öffnen"-Icon** — VK legt die Grid-Zellen der Zeile dynamisch an, `justify-self:end` traf die
   falsche Spalte. Neu: `findMount` = **Actions-Zelle, ans Ende** (`vkd-btn` nach dem Icon-Wrapper,
@@ -120,7 +124,8 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
    `<uuid>.mp3` (UUID der Object-URL), der `name` wird ignoriert. Gleicher Blob per
    `a.download = 'xVKD Testname 1.mp3'` → korrekter Name. Betrifft `saveResult` in `src/main.js`
    (v1.0.16 noch unverändert, d. h. UUID-Dateinamen sind derzeit zu erwarten) — Workaround wäre
-   `anchorFallback` zuerst. Nicht beauftragt, nur festgehalten.
+   `anchorFallback` zuerst. **Behoben in v1.0.19 (2026-11-08):** `saveResult` nutzt nur noch
+   `anchorFallback` (`a.download`); `GM_download` und `@grant GM_download` sind entfernt.
 
 ## Aktuelle GF-Kurzbeschreibung (Wortlaut v1.0.15)
 - DE (Default): `Download-Button pro Track auf VK Audio-Seiten (vk.com/vk.ru); lädt den HLS-Stream und speichert MP3 lokal. Tampermonkey-kompatibel.`
@@ -149,4 +154,4 @@ Segment-Parallelität fest 3 (`settings.js`, nicht im Dialog änderbar).
   Metablock-Beschreibung wäre eine Produktänderung mit Versionspflicht.
 - Prüfungen: `node scripts/build.mjs` reproduziert `dist/xvkdownloader.user.js` byte-identisch
   (SHA256 vor/nach gleich), `node test/run-tests.mjs` → 24/24 grün.
-- Offen (bewusst): UUID-Dateinamen bei Blob-Downloads (Tampermonkey 5.5.1, siehe Erkenntnis 6).
+- UUID-Dateinamen bei Blob-Downloads (Tampermonkey 5.5.1): **behoben in v1.0.19** (siehe Erkenntnis 6).

@@ -5,7 +5,7 @@
  *  2. Track-Daten aus React-Fiber (apiAudio) bzw. /audio-Links
  *  3. URL-Auflösung: apiAudio.url → Decoder; Fallback al_audio.php?act=reload_audios
  *  4. Download-Pipeline: m3u8 → Segmente (AES-128-Entschlüsselung) →
- *     Konkatenation → TS-Demux → echtes MP3 → GM_download
+ *     Konkatenation → TS-Demux → echtes MP3 → Blob-Download (a.download)
  *  5. Optionaler Token-Modus (api.vk.com audio.getById) als Fallback
  * ========================================================================== */
 (function (g) {
@@ -456,29 +456,12 @@
       blob = new Blob([result.bytes], { type: 'audio/' + (result.ext === '.mp3' ? 'mpeg' : result.ext === '.m4a' ? 'mp4' : result.ext === '.aac' ? 'aac' : 'mpeg') });
     } catch (e) { fail(tip, 'Blob-Fehler'); return; }
     var objUrl = URL.createObjectURL(blob);
-    var saved = false;
-    var done = function () {
-      if (saved) return;
-      saved = true;
-      tip.textContent = 'gespeichert';
-      setTimeout(function () { URL.revokeObjectURL(objUrl); }, 60000);
-    };
-    if (NS.gm && NS.gm.download) {
-      try {
-        NS.gm.download({
-          url: objUrl,
-          name: filename,
-          saveAs: false,
-          onload: done,
-          onerror: function (e) { anchorFallback(objUrl, filename); done(); },
-          ontimeout: done
-        });
-        setTimeout(done, 4000); /* Sicherheitsnetz, falls onload nie feuert */
-        return;
-      } catch (e) { /* Fallback unten */ }
-    }
+    /* Blob-Downloads laufen bewusst NICHT über GM_download: Tampermonkey 5.5.1
+       ignoriert dort `name` und speichert als <uuid>.mp3 (belegt 2026-10-21).
+       a.download übernimmt den Dateinamen zuverlässig (v1.0.19). */
     anchorFallback(objUrl, filename);
-    done();
+    tip.textContent = 'gespeichert';
+    setTimeout(function () { URL.revokeObjectURL(objUrl); }, 60000);
   }
 
   function anchorFallback(url, filename) {

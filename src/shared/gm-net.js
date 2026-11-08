@@ -21,7 +21,6 @@
     }
     return {
       xmlhttpRequest: pick('xmlhttpRequest', 'GM_xmlhttpRequest'),
-      download: pick('download', 'GM_download'),
       getValue: pick('getValue', 'GM_getValue'),
       setValue: pick('setValue', 'GM_setValue'),
       registerMenuCommand: pick('registerMenuCommand', 'GM_registerMenuCommand'),

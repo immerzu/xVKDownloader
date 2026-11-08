@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HEADER = `// ==UserScript==
 // @name         xVKDownloader
 // @namespace    local.xvkdownloader
-// @version      1.0.18
+// @version      1.0.19
 // @description  Download-Button pro Track auf VK Audio-Seiten (vk.com/vk.ru); lädt den HLS-Stream und speichert MP3 lokal. Tampermonkey-kompatibel.
 // @description:en  Download button for each track on VK Audio pages (vk.com/vk.ru); loads the HLS stream and saves MP3 locally. Tampermonkey-compatible.
 // @description:ru  Кнопка загрузки для каждого трека на страницах VK Audio (vk.com/vk.ru); загружает HLS-поток и сохраняет MP3 локально. Совместимо с Tampermonkey.
@@ -23,7 +23,6 @@ const HEADER = `// ==UserScript==
 // @match        https://www.vk.ru/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
-// @grant        GM_download
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_registerMenuCommand
@@ -77,7 +76,7 @@ writeFileSync(path.join(root, 'dist/xvkdownloader.user.js'), out);
 const head = out.slice(0, 2000);
 const issues = [];
 if (!head.startsWith('// ==UserScript==')) issues.push('Header fehlt');
-for (const g of ['GM_xmlhttpRequest', 'GM_download', 'GM_setValue', 'GM_getValue', 'GM_registerMenuCommand']) {
+for (const g of ['GM_xmlhttpRequest', 'GM_setValue', 'GM_getValue', 'GM_registerMenuCommand']) {
   if (head.indexOf('@grant        ' + g) === -1) issues.push('Grant fehlt: ' + g);
 }
 if (issues.length) { console.error('BUILD-FEHLER:', issues.join(', ')); process.exit(1); }
