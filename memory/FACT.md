@@ -1,4 +1,4 @@
-# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.21 gebaut, Live-DOM-Befund korrigiert)
+# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.21 veröffentlicht, Live-Test im Yandex des Nutzers ausstehend)
 
 Dauerhaftes Projektwissen zum xVKDownloader-Userscript (VK Audio → echtes MP3, Tampermonkey).
 Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Regeln (bindend):
@@ -64,6 +64,8 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
   (`findMount`-Fallback row). Synthetischer Test 1.0.21: 2 AudioRows + alte MusicTrackRow +
   music-cell → je 1 Button; Klick auf AudioRow lädt direkte Stream-URL `apiAudio.url`;
   24/24 Unit-Tests grün. Build 60,7 KB / `Ausgabe/xvkdownloader-1.0.21.user.js`.
+  **Veröffentlicht 21.12.2026:** Commit `accb582`, Push auf `main`; GF/RAW liefern **1.0.21**
+  (GF `code_updated_at` 2026-12-21T17:21:16Z, Webhook-Sync verifiziert; RAW enthält `isAudioRow`).
 - **v1.0.20** (2026-12-21) – **DOM-Fix nach VK-Umstellung (durch 1.0.21 abgelöst):** Die neue Musik-Oberfläche
   (`/audios<ownerId>…`, Musik-Katalog) rendert Trackzeilen als `data-testid="music-cell"`
   (`MusicCell`, Container `music-catalog-track-<id>`); die alte Regex erkannte sie nicht →
