@@ -167,7 +167,7 @@ Beobachtete API-Methoden (weitere): `web.api.vk.ru/method/catalog.getAudioSearch
 ```
 xVKDownloader/
 ├── dist/
-│   ├── xvkdownloader.user.js      ← INSTALLIERBARES Userscript (gebaut; aktuell v1.0.19)
+│   ├── xvkdownloader.user.js      ← INSTALLIERBARES Userscript (gebaut; aktuell v1.0.20)
 │   └── vendor/ffmpeg/             ← ffmpeg.wasm (optional; gitignored, per fetch-ffmpeg-wasm.mjs)
 ├── src/
 │   ├── main.js                    ← UI, Resolution, Download-Pipeline
@@ -196,11 +196,11 @@ xVKDownloader/
 ├── memory/                        ← Projektgedächtnis (FACT.md, JOURNAL.jsonl; siehe AGENTS.md)
 ├── AGENTS.md                      ← Projektregeln (Release-Workflow, GF-Beschreibungs-Konvention)
 ├── description.md                 ← Kurzbeschreibung für Greasy Fork (DE → RU → EN)
-└── Ausgabe/                       ← lokales Release-Archiv (gitignored; versionierte .user.js, bis v1.0.19)
+└── Ausgabe/                       ← lokales Release-Archiv (gitignored; versionierte .user.js, bis v1.0.20)
 ```
 
 > **Hinweis Build-Version:** Die Versionsnummer wird **ausschließlich** im Header von
-> `scripts/build.mjs` gepflegt (Stand: **v1.0.19**) und beim Build in den Metablock von
+> `scripts/build.mjs` gepflegt (Stand: **v1.0.20**) und beim Build in den Metablock von
 > `dist/xvkdownloader.user.js` übernommen. `node scripts/build.mjs` reproduziert das
 > veröffentlichte Artefakt byte-identisch. **Jedes neue Release** (Version immer leicht
 > anheben) wird zusätzlich als versionierte Kopie unter
@@ -264,6 +264,7 @@ mit dem Quell-MP3) und Dateinamen.
 
 | Version | Inhalt |
 |---|---|
+| 1.0.20 | Fix nach VK-Umstellung (21.12.2026): Die neue VK-Musik-Oberfläche (`/audios…`, Musik-Katalog) rendert Tracks als `data-testid="music-cell"` (`MusicCell`) statt `MusicTrackRow` — dort fehlte der Button komplett. Neu: `music-cell`-Zeilen und der aktive Track (`MusicTrackRow_isActive`) werden erkannt; die Trackdaten kommen aus dem neuen Modell (`ownerId`/`audioId`/`accessKey`, `durationSec`) im React-Fiber, Fallback über `music-catalog-track-<id>`. Auflösung weiter über `al_audio.php?act=reload_audios`. **Live-Test auf vk.ru steht aus** (VK-Bot-Challenge im Testbrowser); synthetischer DOM-/Fiber-Test grün, 24/24 Unit-Tests grün |
 | 1.0.19 | Speichern läuft jetzt über `a.download` statt `GM_download`: Tampermonkey 5.5.1 ignoriert bei Blob-Downloads den `name` und legt die Datei als `<uuid>.mp3` ab — der Dateiname ist wieder **`Interpret - Titel.mp3`**. `@grant GM_download` entfällt (Blob-URL ist same-origin, TM-Download nicht nötig) |
 | 1.0.18 | Button-Position korrigiert: In der 1.0.17 lag er beim Hover **auf dem „Snippet öffnen"-Icon** (das VK-Grid legt die Zellen dynamisch an, `justify-self:end` traf die falsche Spalte). Jetzt sitzt er **in der Icon-Leiste ganz rechts hinter dem •••-Menü** (Hover) bzw. **in der Dauer-Zelle** unter der Zeitangabe (ruhige Zeile/Gast) — beides kollisionsfrei. Neue `pointerenter`/`pointerleave`-Rescans (60/250/600 ms) hängen ihn sofort um, statt bis zum 1,5-s-Intervall zu warten |
 | 1.0.17 | Download-Button umplatziert: steht jetzt **rechts in der Zeile, direkt links neben der Dauer** (`justify-self:end` in der Grid-Zellenzeile) statt mitten in der Hover-Iconreihe — immer sichtbar, verschiebt beim Hover keine Icons. Einzel-Audio-Seite unverändert in der Actions-Zelle |

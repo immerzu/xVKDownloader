@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xVKDownloader
 // @namespace    local.xvkdownloader
-// @version      1.0.19
+// @version      1.0.20
 // @description  Download-Button pro Track auf VK Audio-Seiten (vk.com/vk.ru); lädt den HLS-Stream und speichert MP3 lokal. Tampermonkey-kompatibel.
 // @description:en  Download button for each track on VK Audio pages (vk.com/vk.ru); loads the HLS stream and saves MP3 locally. Tampermonkey-compatible.
 // @description:ru  Кнопка загрузки для каждого трека на страницах VK Audio (vk.com/vk.ru); загружает HLS-поток и сохраняет MP3 локально. Совместимо с Tampermonkey.
@@ -984,7 +984,7 @@
   }
 
   /* ---------- DOM-Scan / Button-Injektion ---------- */
-  function rowTestIdRe() { return /^(AudioLayer_PlaybackQueue_)?(MusicTrack|PodcastEpisodes?)(Cell|Row|Item)$|^MusicAudio_TrackBlock$/; }
+  function rowTestIdRe() { return /^(AudioLayer_PlaybackQueue_)?(MusicTrack|PodcastEpisodes?)(Cell|Row|Item)$|^MusicAudio_TrackBlock$|^music-cell$|^MusicTrackRow_isActive$/; }
 
   /** Scannt den Knoten bzw. — falls er in einer Track-Row liegt — die Row. */
   function scanContainer(root) {
@@ -1090,7 +1090,9 @@
     while (fiber && depth++ < 15) {
       var p = fiber.memoizedProps;
       if (p && typeof p === 'object') {
-        var hit = (p.track && p.track.entity && p.track.entity.apiAudio) ||
+        var hit = (p.track && p.track.ownerId !== undefined && p.track.audioId !== undefined ? p.track : null) ||
+          (p.audio && p.audio.ownerId !== undefined && p.audio.audioId !== undefined ? p.audio : null) ||
+          (p.track && p.track.entity && p.track.entity.apiAudio) ||
           (p.episode && p.episode.entity && p.episode.entity.apiAudio) ||
           (p.audio && p.audio.id && p.audio.url ? p.audio : null) ||
           (p.audio && p.audio.entity && p.audio.entity.apiAudio) ||
@@ -1106,6 +1108,18 @@
 
   function extractInfo(row) {
     var f = walkFiber(row);
+    /* Neues VK-Musikmodell (MusicCell / MusicCatalog, seit 12/2026): Das Track-Objekt
+       liefert ownerId/audioId/accessKey statt apiAudio – IDs für reload_audios bilden. */
+    if (f && f.ownerId !== undefined && f.audioId !== undefined) {
+      return {
+        ids: String(f.ownerId) + '_' + String(f.audioId) + (f.accessKey ? '_' + String(f.accessKey) : ''),
+        artist: String(f.artist || ''),
+        title: String(f.title || ''),
+        subtitle: f.subtitle ? String(f.subtitle) : '',
+        duration: f.durationSec || f.duration || 0,
+        url: f.url ? String(f.url) : ''
+      };
+    }
     if (f && (f.id !== undefined || f.url)) {
       return {
         ids: (f.owner_id !== undefined ? f.owner_id : '') + '_' + (f.id !== undefined ? f.id : '') + (f.access_key ? '_' + f.access_key : ''),
@@ -1143,6 +1157,24 @@
           ids: pm[1] + '_' + pm[2] + (pm[3] ? '_' + pm[3] : ''),
           artist: aEl2 ? (aEl2.textContent || '').trim() : '',
           title: tEl2 ? (tEl2.textContent || '').trim() : '',
+          subtitle: '',
+          duration: 0,
+          url: ''
+        };
+      }
+    }
+    /* Fallback neue Musikzelle: Track-ID aus dem umgebenden music-catalog-track-<id>-Container */
+    if (row.getAttribute('data-testid') === 'music-cell') {
+      var box = row.closest ? row.closest('[data-testid^="music-catalog-track-"]') : null;
+      var rawId = box ? String(box.getAttribute('data-testid') || '').replace('music-catalog-track-', '') : '';
+      var fm = /^(-?\d+)_(\d+)(?:_([0-9a-f]+))?$/.exec(rawId);
+      if (fm) {
+        var titleEl = row.querySelector('[data-testid="music-cell-title"]');
+        var artistEl = row.querySelector('[data-testid="music-cell-artists"]');
+        return {
+          ids: fm[1] + '_' + fm[2] + (fm[3] ? '_' + fm[3] : ''),
+          artist: artistEl ? (artistEl.textContent || '').trim() : '',
+          title: titleEl ? (titleEl.textContent || '').trim() : '',
           subtitle: '',
           duration: 0,
           url: ''

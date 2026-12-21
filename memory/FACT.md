@@ -1,4 +1,4 @@
-# xVKDownloader — FACT SHEET (Stand: v1.0.19, 2026-11-08)
+# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.20 mit DOM-Fix, Live-Test auf vk.ru ausstehend)
 
 Dauerhaftes Projektwissen zum xVKDownloader-Userscript (VK Audio → echtes MP3, Tampermonkey).
 Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Regeln (bindend):
@@ -51,10 +51,25 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
   Belegt im Testprofil: ohne Hover Button 790–818 px, Dauer 830–857 px; mit Hover Button 641–669 px,
   Actions 669–861 px. Gäste-Fall: Grid hat feste Spalten (`52px 101px 199px 43px`) — ohne
   `justify-self:end` landet der Button in der breiten Titel-Spalte (verworfen).
+- **v1.0.20** (2026-12-21) – **DOM-Fix nach VK-Umstellung:** Die neue Musik-Oberfläche
+  (`/audios<ownerId>…`, Musik-Katalog) rendert Trackzeilen als `data-testid="music-cell"`
+  (`MusicCell`, Container `music-catalog-track-<id>`); die alte Regex erkannte sie nicht →
+  kein Button. Neu: Regex akzeptiert `music-cell` und `MusicTrackRow_isActive`; das neue
+  Track-Modell (`ownerId`/`audioId`/`accessKey`, `durationSec`) wird aus dem React-Fiber
+  gelesen (`walkFiber`/`extractInfo`), DOM-Fallback über `music-catalog-track-<id>`.
+  `resolveUrl` bleibt bei `al_audio.php?act=reload_audios` (IDs `owner_id_audio_id[_access]`).
+  Gebaut: 61.919 B, `Ausgabe/xvkdownloader-1.0.20.user.js`, 24/24 Unit-Tests grün.
+  Synthetischer DOM-/Fiber-Test (Chrome headless, echtes dist-Skript): Button in
+  `music-cell` (Fiber und DOM-Fallback), `MusicTrackRow`, `MusicTrackRow_isActive`;
+  Klick-Body `al=1&audio_ids=292900105_456239123_` belegt. **Live-Test auf vk.ru offen**
+  (VK-Bot-Challenge im Testbrowser; kein eingeloggter DOM-Zugriff).
 - **v1.0.19** (2026-11-08) – **Dateinamen-Fix (Erkenntnis 6):** Blob-Downloads laufen nicht mehr
   über `GM_download`, sondern immer über `anchorFallback` (`a.download`) → Datei heißt wieder
   `Interpret - Titel.mp3` statt `<uuid>.mp3`. `@grant GM_download` + `NS.gm.download` entfernt
   (Blob-URL ist same-origin). Build 60.149 B, 24/24 Tests grün, `Ausgabe/xvkdownloader-1.0.19.user.js`.
+  **Nicht einzeln veröffentlicht (geprüft 2026-12-21):** Commit `ae6e516` blieb zunächst lokal,
+  `origin/main` und GF/RAW standen auf **1.0.18**; mit v1.0.20 am 21.12.2026 gepusht (GF/RAW
+  springen damit von 1.0.18 auf 1.0.20).
 - **v1.0.18** (2026-10-21) – **Korrektur von 1.0.17**: Beim Nutzer lag der Button beim Hover **auf dem
   „Snippet öffnen"-Icon** — VK legt die Grid-Zellen der Zeile dynamisch an, `justify-self:end` traf die
   falsche Spalte. Neu: `findMount` = **Actions-Zelle, ans Ende** (`vkd-btn` nach dem Icon-Wrapper,
@@ -143,6 +158,43 @@ Segment-Parallelität fest 3 (`settings.js`, nicht im Dialog änderbar).
 - VK kann Schutz jederzeit ändern (Stand Aug 2026 verifiziert); AAC-Streams → `.m4a/.aac`
   (echtes MP3 nur mit experimenteller ffmpeg.wasm-Transkodierung); nur Inhalte mit
   Download-Berechtigung (rechtlicher Hinweis).
+
+## Befund 2026-12-21: Button auf vk.ru nicht mehr sichtbar (nur Analyse, offen)
+- **Ursache (Code-Beleg):** `rowTestIdRe()` in `src/main.js:98` erkennt die aktuellen Musikzeilen
+  nicht mehr. Ohne erkannte Row läuft `injectButton()` nie → kein Button; kein Fehler in der
+  Download-Pipeline nötig.
+- **Beleg aus der Live-Auslieferung (anonymer Abruf `vk.ru/audio…`, 21.12.2026):** Im
+  Chunk-Mapping des ausgelieferten Web-Clients stehen 1278 `web/`-Chunks; in keiner Datei gibt
+  es ein `data-testid`, das die Regex trifft. Kein `MusicTrackRow`, `MusicTrackCell`,
+  `MusicTrackItem`, `MusicAudio_TrackBlock`, `MusicAudio_ActionsGroup` als `data-testid`.
+- **Aktuelle Testids:** neuer Musik-Katalog (`/music/...`, Chunk `web/chunks/5570b430.async.e6e7814e.js`,
+  Komponente `MusicCatalog`, 24 `MusicCatalog`-Treffer) nutzt `music-cell` (+ `music-cell-title/-artists/-duration/-thumb`,
+  Container `music-catalog-track-<id>`); `MusicCell` in 11 web-Chunks (Katalog, neue Such-/Audio-Listen).
+  Playlists: `MusicPlaylistTracks_MusicTrackRow` (`web/chunks/audio_modals_MusicTrackList.03225675.js`),
+  `MusicAlbumPlaylistTrackRow`. Der aktive Track der verbliebenen `MusicTrackCell` heißt
+  `MusicTrackRow_isActive` (matcht ebenfalls nicht).
+- **Regex-Gegenprobe:** `music-cell` false · `MusicPlaylistTracks_MusicTrackRow` false ·
+  `MusicAlbumPlaylistTrackRow` false · `MusicTrackRow_isActive` false · nur altes `MusicTrackRow` true.
+- **Version nicht ursächlich:** GF 1.0.18 und lokale dist 1.0.19 (Commit `ae6e516`) haben dieselbe Regex.
+- **Grenze der Prüfung:** Kein Live-DOM der eingeloggten Seite erhalten: Testbrowser mit Tampermonkey
+  und frisches Edge-Profil landen auf `vk.ru/challenge.html` (Bot-Schutz). Belege = ausgelieferter
+  Produktionscode. Vor einem Fix live prüfen, wie die neue `MusicCell`/Katalog-Komponente ihre
+  Track-Daten (IDs/apiAudio/URL) über Props/Fiber liefert – das Datenmodell ist nicht das der alten Row.
+- **Konkrete URL des Nutzers:** `/audios292900105?q=deutsche%2520vita` → Route `audiosOwner`
+  (`audio_catalog_page`) → `AudioCatalogPage` aus `core_spa/chunks/audio_pages.6edd9151.js`
+  (Loader `vk-web/audio_pages`) → neue Katalog-Blöcke, Trackzeilen `music-catalog-track-<id>`
+  mit `music-cell` (`web/chunks/5570b430.async.e6e7814e.js`; `MusicCatalog`/`MusicCatalogTrack`).
+  Screenshot im Yandex-Browser des Nutzers bestätigt die neue Oberfläche (Tabs „Meine Musik“,
+  „Übersicht“, „Radio“; runde Cover, Player „Deutsche Vita — WAND“) ohne Download-Button;
+  Tampermonkey 5.5.1 zeigte xVKDownloader **1.0.19 aktiv**.
+- **Neues Track-Modell (Code-Beleg):** Mapper `yC` im MusicCatalog-Chunk liefert
+  `{ id (getIdentityAccessRawId), ownerId, audioId, accessKey?, title, artist, durationSec,
+  coverUrl?, explicit, isFavorite?, favoriteAllowed? }` — also klassische Owner-/Audio-IDs,
+  daher weiter `al_audio.php?act=reload_audios` nutzbar (live noch nicht bestätigt).
+- **Status:** Fix in **v1.0.20** umgesetzt (s. Versionshistorie): `music-cell` +
+  `MusicTrackRow_isActive` in `rowTestIdRe`, neuer Track-Zweig in `walkFiber`/`extractInfo`,
+  DOM-Fallback. 24/24 Unit-Tests grün, synthetischer DOM-/Fiber-Test grün; Live-Test auf
+  vk.ru ausstehend (Bot-Challenge).
 
 ## Projektpflege 2026-10-30 (Bereinigung)
 - Leeres Testverzeichnis `out/` entfernt (war gitignored; `.gitignore`-Eintrag bleibt als Schutz).
