@@ -1,4 +1,4 @@
-# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.20 veröffentlicht, Live-Test auf vk.ru ausstehend)
+# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.21 gebaut, Live-DOM-Befund korrigiert)
 
 Dauerhaftes Projektwissen zum xVKDownloader-Userscript (VK Audio → echtes MP3, Tampermonkey).
 Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Regeln (bindend):
@@ -51,7 +51,20 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
   Belegt im Testprofil: ohne Hover Button 790–818 px, Dauer 830–857 px; mit Hover Button 641–669 px,
   Actions 669–861 px. Gäste-Fall: Grid hat feste Spalten (`52px 101px 199px 43px`) — ohne
   `justify-self:end` landet der Button in der breiten Titel-Spalte (verworfen).
-- **v1.0.20** (2026-12-21) – **DOM-Fix nach VK-Umstellung:** Die neue Musik-Oberfläche
+- **v1.0.21** (2026-12-21) – **Live-DOM-Befund (Yandex des Nutzers, eingeloggt):** Die Seite
+  `/audios292900105?q=deutsche%2520vita` hat **0 Elemente mit `data-testid`** (auch keine
+  `music-cell`); das Userscript lief nachweislich (`style` mit `.vkd-btn` im DOM), injizierte
+  aber 0 Buttons. Die 21 Trackzeilen sind `AudioRow`-Elemente (DIV `vkit-Z8uV8k`), erkennbar
+  über `data-audio-id="<owner>_<audio>"` (z. B. `474499166_456963147`) und
+  `data-testentitytag="audio"`. React-Fiber: `track.data.apiAudio` = `{id, owner_id, title,
+  artist, duration, access_key, url: https://psv4.vkuseraudio.ru/s/v1/amp2/…}`.
+  Fix: `isAudioRow`/`isRow`; Scan über `[data-testid], [data-audio-id]` inkl. Root;
+  `walkFiber` gibt `p.track.data.apiAudio` zurück (vorher wurde das ViewModel zurückgegeben →
+  `extractInfo` scheiterte); `ids` vorrangig aus `data-audio-id`; Button am Ende der AudioRow
+  (`findMount`-Fallback row). Synthetischer Test 1.0.21: 2 AudioRows + alte MusicTrackRow +
+  music-cell → je 1 Button; Klick auf AudioRow lädt direkte Stream-URL `apiAudio.url`;
+  24/24 Unit-Tests grün. Build 60,7 KB / `Ausgabe/xvkdownloader-1.0.21.user.js`.
+- **v1.0.20** (2026-12-21) – **DOM-Fix nach VK-Umstellung (durch 1.0.21 abgelöst):** Die neue Musik-Oberfläche
   (`/audios<ownerId>…`, Musik-Katalog) rendert Trackzeilen als `data-testid="music-cell"`
   (`MusicCell`, Container `music-catalog-track-<id>`); die alte Regex erkannte sie nicht →
   kein Button. Neu: Regex akzeptiert `music-cell` und `MusicTrackRow_isActive`; das neue
@@ -194,10 +207,11 @@ Segment-Parallelität fest 3 (`settings.js`, nicht im Dialog änderbar).
   `{ id (getIdentityAccessRawId), ownerId, audioId, accessKey?, title, artist, durationSec,
   coverUrl?, explicit, isFavorite?, favoriteAllowed? }` — also klassische Owner-/Audio-IDs,
   daher weiter `al_audio.php?act=reload_audios` nutzbar (live noch nicht bestätigt).
-- **Status:** Fix in **v1.0.20** umgesetzt (s. Versionshistorie): `music-cell` +
-  `MusicTrackRow_isActive` in `rowTestIdRe`, neuer Track-Zweig in `walkFiber`/`extractInfo`,
-  DOM-Fallback. 24/24 Unit-Tests grün, synthetischer DOM-/Fiber-Test grün; Live-Test auf
-  vk.ru ausstehend (Bot-Challenge).
+- **Status 1.0.20:** Fix umgesetzt, aber **live nicht wirksam** – die Seite hat keine
+  `data-testid`-Werte (s. v1.0.21); der MusicCell-/MusicCatalog-Pfad bleibt als Ergänzung.
+- **Status 1.0.21:** Fix auf das echte Live-DOM umgestellt (`[data-audio-id]`, `apiAudio`).
+  Synthetischer DOM-/Fiber-Test grün; **Live-Test mit 1.0.21 im Yandex des Nutzers steht aus**.
+  Button wird ans Ende der AudioRow gehängt (Sichtbarkeit dort noch nicht live geprüft).
 
 ## Projektpflege 2026-10-30 (Bereinigung)
 - Leeres Testverzeichnis `out/` entfernt (war gitignored; `.gitignore`-Eintrag bleibt als Schutz).

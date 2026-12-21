@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xVKDownloader
 // @namespace    local.xvkdownloader
-// @version      1.0.20
+// @version      1.0.21
 // @description  Download-Button pro Track auf VK Audio-Seiten (vk.com/vk.ru); lädt den HLS-Stream und speichert MP3 lokal. Tampermonkey-kompatibel.
 // @description:en  Download button for each track on VK Audio pages (vk.com/vk.ru); loads the HLS stream and saves MP3 locally. Tampermonkey-compatible.
 // @description:ru  Кнопка загрузки для каждого трека на страницах VK Audio (vk.com/vk.ru); загружает HLS-поток и сохраняет MP3 локально. Совместимо с Tampermonkey.
@@ -986,22 +986,30 @@
   /* ---------- DOM-Scan / Button-Injektion ---------- */
   function rowTestIdRe() { return /^(AudioLayer_PlaybackQueue_)?(MusicTrack|PodcastEpisodes?)(Cell|Row|Item)$|^MusicAudio_TrackBlock$|^music-cell$|^MusicTrackRow_isActive$/; }
 
+  /** Aktuelle VK-Musikzeilen (AudioRow, seit 12/2026): data-audio-id statt data-testid. */
+  function isAudioRow(el) { return !!(el && el.getAttribute && el.getAttribute('data-audio-id')); }
+
+  function isRow(el) { return isAudioRow(el) || rowTestIdRe().test((el && el.getAttribute && el.getAttribute('data-testid')) || ''); }
+
   /** Scannt den Knoten bzw. — falls er in einer Track-Row liegt — die Row. */
   function scanContainer(root) {
     if (!root || root.nodeType !== 1) return;
     var row = null;
-    try { row = root.closest ? root.closest('[data-testid]') : null; } catch (e) {}
-    while (row && !rowTestIdRe().test(row.getAttribute('data-testid') || '')) row = row.parentElement;
+    try { row = root.closest ? root.closest('[data-testid], [data-audio-id]') : null; } catch (e) {}
+    while (row && !isRow(row)) row = row.parentElement;
     if (row) scanNodes(row);
     else scanNodes(root);
   }
 
   function scanNodes(root) {
     if (!root || !root.querySelectorAll) return;
-    var rows = root.querySelectorAll('[data-testid]');
+    var found = root.querySelectorAll('[data-testid], [data-audio-id]');
+    var rows = [];
+    if (isRow(root)) rows.push(root);
+    for (var k = 0; k < found.length; k++) rows.push(found[k]);
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      if (rowTestIdRe().test(r.getAttribute('data-testid') || '')) {
+      if (isRow(r)) {
         var existing = r.querySelector('.vkd-btn');
         if (existing && existing.isConnected) {
           /* Migration: sobald die Actions-Zelle (mit „Snippet öffnen“) existiert,
@@ -1090,14 +1098,14 @@
     while (fiber && depth++ < 15) {
       var p = fiber.memoizedProps;
       if (p && typeof p === 'object') {
-        var hit = (p.track && p.track.ownerId !== undefined && p.track.audioId !== undefined ? p.track : null) ||
+        var hit = (p.track && p.track.data && p.track.data.apiAudio) ? p.track.data.apiAudio : null;
+        if (!hit) hit = (p.track && p.track.ownerId !== undefined && p.track.audioId !== undefined ? p.track : null) ||
           (p.audio && p.audio.ownerId !== undefined && p.audio.audioId !== undefined ? p.audio : null) ||
           (p.track && p.track.entity && p.track.entity.apiAudio) ||
           (p.episode && p.episode.entity && p.episode.entity.apiAudio) ||
           (p.audio && p.audio.id && p.audio.url ? p.audio : null) ||
           (p.audio && p.audio.entity && p.audio.entity.apiAudio) ||
           (p.originalAttachment) ||
-          (p.track && p.track.data && p.track.data.apiAudio) ||
           (p.episode && p.episode.data && p.episode.data.apiAudio);
         if (hit) return hit;
       }
@@ -1121,8 +1129,9 @@
       };
     }
     if (f && (f.id !== undefined || f.url)) {
+      var rowAudioId = row.getAttribute ? (row.getAttribute('data-audio-id') || '') : '';
       return {
-        ids: (f.owner_id !== undefined ? f.owner_id : '') + '_' + (f.id !== undefined ? f.id : '') + (f.access_key ? '_' + f.access_key : ''),
+        ids: rowAudioId || ((f.owner_id !== undefined ? f.owner_id : '') + '_' + (f.id !== undefined ? f.id : '') + (f.access_key ? '_' + f.access_key : '')),
         artist: String(f.artist || ''),
         title: String(f.title || ''),
         subtitle: f.subtitle ? String(f.subtitle) : '',
