@@ -1,4 +1,4 @@
-# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.21 veröffentlicht, Live-Test im Yandex des Nutzers ausstehend)
+# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.21 veröffentlicht und vom Nutzer live bestätigt)
 
 Dauerhaftes Projektwissen zum xVKDownloader-Userscript (VK Audio → echtes MP3, Tampermonkey).
 Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Regeln (bindend):
@@ -66,6 +66,8 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
   24/24 Unit-Tests grün. Build 60,7 KB / `Ausgabe/xvkdownloader-1.0.21.user.js`.
   **Veröffentlicht 21.12.2026:** Commit `accb582`, Push auf `main`; GF/RAW liefern **1.0.21**
   (GF `code_updated_at` 2026-12-21T17:21:16Z, Webhook-Sync verifiziert; RAW enthält `isAudioRow`).
+  **Live-Test 21.12.2026 vom Nutzer bestätigt („Funktioniert.“):** Button auf
+  `/audios292900105…` sichtbar, Download funktioniert.
 - **v1.0.20** (2026-12-21) – **DOM-Fix nach VK-Umstellung (durch 1.0.21 abgelöst):** Die neue Musik-Oberfläche
   (`/audios<ownerId>…`, Musik-Katalog) rendert Trackzeilen als `data-testid="music-cell"`
   (`MusicCell`, Container `music-catalog-track-<id>`); die alte Regex erkannte sie nicht →
@@ -212,8 +214,8 @@ Segment-Parallelität fest 3 (`settings.js`, nicht im Dialog änderbar).
 - **Status 1.0.20:** Fix umgesetzt, aber **live nicht wirksam** – die Seite hat keine
   `data-testid`-Werte (s. v1.0.21); der MusicCell-/MusicCatalog-Pfad bleibt als Ergänzung.
 - **Status 1.0.21:** Fix auf das echte Live-DOM umgestellt (`[data-audio-id]`, `apiAudio`).
-  Synthetischer DOM-/Fiber-Test grün; **Live-Test mit 1.0.21 im Yandex des Nutzers steht aus**.
-  Button wird ans Ende der AudioRow gehängt (Sichtbarkeit dort noch nicht live geprüft).
+  Synthetischer DOM-/Fiber-Test grün; **Live-Test im Yandex des Nutzers am 21.12.2026 bestätigt**
+  („Funktioniert.“ – Button sichtbar am Ende der AudioRow, Download läuft).
 
 ## Projektpflege 2026-10-30 (Bereinigung)
 - Leeres Testverzeichnis `out/` entfernt (war gitignored; `.gitignore`-Eintrag bleibt als Schutz).
