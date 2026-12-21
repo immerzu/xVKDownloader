@@ -1,4 +1,4 @@
-# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.20 mit DOM-Fix, Live-Test auf vk.ru ausstehend)
+# xVKDownloader — FACT SHEET (Stand: 2026-12-21; v1.0.20 veröffentlicht, Live-Test auf vk.ru ausstehend)
 
 Dauerhaftes Projektwissen zum xVKDownloader-Userscript (VK Audio → echtes MP3, Tampermonkey).
 Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Regeln (bindend):
@@ -63,6 +63,9 @@ Bei jeder Änderung die Stand-Zeile oben + JOURNAL.jsonl aktualisieren. Kurz-Reg
   `music-cell` (Fiber und DOM-Fallback), `MusicTrackRow`, `MusicTrackRow_isActive`;
   Klick-Body `al=1&audio_ids=292900105_456239123_` belegt. **Live-Test auf vk.ru offen**
   (VK-Bot-Challenge im Testbrowser; kein eingeloggter DOM-Zugriff).
+  **Veröffentlicht 21.12.2026:** Commit `c0c9968`, Push auf `main`; GF/RAW liefern **1.0.20**
+  (GF `code_updated_at` 2026-12-21T17:02:39Z, Webhook-Sync verifiziert; RAW enthält `music-cell`).
+  `actions/permissions` meldet `enabled: true`, aber `actions/workflows` = 0 → kein Actions-Lauf.
 - **v1.0.19** (2026-11-08) – **Dateinamen-Fix (Erkenntnis 6):** Blob-Downloads laufen nicht mehr
   über `GM_download`, sondern immer über `anchorFallback` (`a.download`) → Datei heißt wieder
   `Interpret - Titel.mp3` statt `<uuid>.mp3`. `@grant GM_download` + `NS.gm.download` entfernt
